@@ -1,0 +1,1236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#0d0a0b">
+  <title>Sleeping Giant Spin | Premium Roulette</title>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; overscroll-behavior: none; font-family: system-ui, -apple-system, sans-serif; }
+    html, body, #root { height: 100%; }
+    button:active { transform: scale(0.97); }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+    ::-webkit-scrollbar { display: none; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// 🏔️ SLEEPING GIANT SPIN — Premium American Roulette
+// Production-Ready • Mobile-First • Full Featured
+// ═══════════════════════════════════════════════════════════════════════════════
+
+const WHEEL_NUMBERS = [0, 28, 9, 26, 30, 11, 7, 20, 32, 17, 5, 22, 34, 15, 3, 24, 36, 13, 1, '00', 27, 10, 25, 29, 12, 8, 19, 31, 18, 6, 21, 33, 16, 4, 23, 35, 14, 2];
+const RED_NUMBERS = [1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36];
+const CHIPS = [1, 5, 25, 100, 500];
+const NUMBERS_GRID = [
+  [3, 6, 9, 12, 15, 18, 21, 24, 27, 30, 33, 36],
+  [2, 5, 8, 11, 14, 17, 20, 23, 26, 29, 32, 35],
+  [1, 4, 7, 10, 13, 16, 19, 22, 25, 28, 31, 34]
+];
+
+const themes = {
+  burgundy: {
+    name: 'Vintage Elegance',
+    bg: 'linear-gradient(145deg, #0d0a0b 0%, #1a1214 50%, #0d0a0b 100%)',
+    surface: '#1a1214',
+    surfaceLight: '#2a1f22',
+    surfaceGlass: 'rgba(42, 31, 34, 0.92)',
+    primary: '#c9a227',
+    primaryLight: '#e6c44a',
+    primaryDark: '#9a7b1c',
+    accent: '#722f37',
+    felt: 'linear-gradient(180deg, #1a3d2e 0%, #0f2a1f 100%)',
+    feltSolid: '#1a3d2e',
+    red: '#9b2335',
+    black: '#1a1a1a',
+    green: '#0d5c2e',
+    white: '#f5f0e8',
+    muted: '#9a8f8a',
+    border: '#3a2f32',
+    glow: '0 0 30px rgba(201, 162, 39, 0.4)',
+    chipShadow: '0 4px 12px rgba(0,0,0,0.5)',
+  },
+  emerald: {
+    name: 'Monte Carlo',
+    bg: 'linear-gradient(145deg, #0a0f0d 0%, #121a16 50%, #0a0f0d 100%)',
+    surface: '#121a16',
+    surfaceLight: '#1a2820',
+    surfaceGlass: 'rgba(26, 40, 32, 0.92)',
+    primary: '#d4af37',
+    primaryLight: '#f0c850',
+    primaryDark: '#b8962f',
+    accent: '#0f5132',
+    felt: 'linear-gradient(180deg, #0f4c2e 0%, #0a3520 100%)',
+    feltSolid: '#0f4c2e',
+    red: '#dc3545',
+    black: '#1a1a1a',
+    green: '#198754',
+    white: '#f8f9fa',
+    muted: '#8a9a8f',
+    border: '#2a3a30',
+    glow: '0 0 30px rgba(212, 175, 55, 0.4)',
+    chipShadow: '0 4px 12px rgba(0,0,0,0.5)',
+  }
+};
+
+const BET_TYPES = {
+  straight: { name: 'Straight Up', payout: 35, odds: '2.63%', desc: 'Single number' },
+  split: { name: 'Split', payout: 17, odds: '5.26%', desc: 'Two adjacent numbers' },
+  street: { name: 'Street', payout: 11, odds: '7.89%', desc: 'Three numbers in a row' },
+  corner: { name: 'Corner', payout: 8, odds: '10.53%', desc: 'Four numbers in a square' },
+  sixline: { name: 'Six Line', payout: 5, odds: '15.79%', desc: 'Six numbers (two rows)' },
+  column: { name: 'Column', payout: 2, odds: '31.58%', desc: 'Entire column of 12' },
+  dozen: { name: 'Dozen', payout: 2, odds: '31.58%', desc: '1-12, 13-24, or 25-36' },
+  red: { name: 'Red', payout: 1, odds: '47.37%', desc: 'All red numbers' },
+  black: { name: 'Black', payout: 1, odds: '47.37%', desc: 'All black numbers' },
+  odd: { name: 'Odd', payout: 1, odds: '47.37%', desc: 'All odd numbers' },
+  even: { name: 'Even', payout: 1, odds: '47.37%', desc: 'All even numbers' },
+  low: { name: '1-18', payout: 1, odds: '47.37%', desc: 'Numbers 1-18' },
+  high: { name: '19-36', payout: 1, odds: '47.37%', desc: 'Numbers 19-36' },
+};
+
+const STRATEGIES = [
+  { name: 'James Bond', risk: 'Medium', cost: 200, desc: 'Cover 2/3 of the table', bets: [
+    { type: 'high', numbers: Array.from({length: 18}, (_, i) => i + 19), amount: 140 },
+    { type: 'sixline', numbers: [13, 14, 15, 16, 17, 18], amount: 50 },
+    { type: 'straight', numbers: [0], amount: 10 },
+  ]},
+  { name: 'Conservative', risk: 'Low', cost: 100, desc: 'Safe outside bets', bets: [
+    { type: 'red', numbers: RED_NUMBERS, amount: 50 },
+    { type: 'low', numbers: Array.from({length: 18}, (_, i) => i + 1), amount: 50 },
+  ]},
+  { name: 'Lucky 7s', risk: 'High', cost: 70, desc: 'Bet on lucky numbers', bets: [
+    { type: 'straight', numbers: [7], amount: 10 },
+    { type: 'straight', numbers: [17], amount: 10 },
+    { type: 'straight', numbers: [27], amount: 10 },
+    { type: 'corner', numbers: [7, 8, 10, 11], amount: 20 },
+    { type: 'street', numbers: [7, 8, 9], amount: 20 },
+  ]},
+  { name: 'Columns Play', risk: 'Medium', cost: 150, desc: 'Two columns coverage', bets: [
+    { type: 'column', numbers: NUMBERS_GRID[0], amount: 75 },
+    { type: 'column', numbers: NUMBERS_GRID[2], amount: 75 },
+  ]},
+];
+
+const getColor = (n) => {
+  if (n === 0 || n === '00') return 'green';
+  return RED_NUMBERS.includes(Number(n)) ? 'red' : 'black';
+};
+
+// Sound effects using Web Audio API
+const useSound = () => {
+  const audioCtx = useRef(null);
+  
+  const getContext = () => {
+    if (!audioCtx.current) {
+      audioCtx.current = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    return audioCtx.current;
+  };
+  
+  const playTone = (freq, duration, type = 'sine', volume = 0.15) => {
+    try {
+      const ctx = getContext();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(volume, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + duration);
+    } catch (e) {}
+  };
+  
+  return {
+    chip: () => playTone(800, 0.08, 'square', 0.1),
+    spin: () => { for(let i = 0; i < 5; i++) setTimeout(() => playTone(200 + i * 50, 0.1, 'sawtooth', 0.05), i * 80); },
+    ball: () => playTone(1200, 0.15, 'sine', 0.12),
+    win: () => { [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => playTone(f, 0.2, 'sine', 0.15), i * 100)); },
+    lose: () => playTone(180, 0.4, 'sawtooth', 0.08),
+    click: () => playTone(600, 0.05, 'square', 0.08),
+  };
+};
+
+// Chip Component
+const Chip = ({ value, selected, onClick, size = 'md', theme }) => {
+  const c = themes[theme];
+  const colors = {
+    1: { bg: '#f5f5f5', text: '#333', ring: '#ddd' },
+    5: { bg: '#e74c3c', text: '#fff', ring: '#c0392b' },
+    25: { bg: '#27ae60', text: '#fff', ring: '#1e8449' },
+    100: { bg: '#2c3e50', text: '#fff', ring: '#1a252f' },
+    500: { bg: '#8e44ad', text: '#fff', ring: '#6c3483' },
+  };
+  const col = colors[value] || colors[1];
+  const sizes = { sm: 36, md: 48, lg: 56 };
+  const s = sizes[size];
+  
+  return (
+    <button
+      onClick={onClick}
+      style={{
+        width: s, height: s,
+        borderRadius: '50%',
+        background: `radial-gradient(circle at 30% 30%, ${col.bg}, ${col.ring})`,
+        border: `3px solid ${col.ring}`,
+        boxShadow: selected ? `0 0 0 3px ${c.primary}, ${c.chipShadow}` : c.chipShadow,
+        color: col.text,
+        fontSize: s * 0.32,
+        fontWeight: 700,
+        cursor: 'pointer',
+        transition: 'all 0.15s ease',
+        transform: selected ? 'scale(1.1)' : 'scale(1)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        fontFamily: 'system-ui, sans-serif',
+      }}
+    >
+      {value}
+    </button>
+  );
+};
+
+// Number Cell Component
+const NumberCell = ({ num, onClick, bets, theme, showTooltip }) => {
+  const c = themes[theme];
+  const color = getColor(num);
+  const betOnThis = bets.filter(b => b.numbers.map(String).includes(String(num)));
+  const totalBet = betOnThis.reduce((sum, b) => sum + b.amount, 0);
+  
+  const bgColor = color === 'red' ? c.red : color === 'black' ? c.black : c.green;
+  
+  return (
+    <button
+      onClick={() => onClick({ type: 'straight', numbers: [num] })}
+      onMouseEnter={() => showTooltip('straight')}
+      onMouseLeave={() => showTooltip(null)}
+      style={{
+        width: '100%',
+        aspectRatio: '1',
+        background: bgColor,
+        border: `1px solid ${c.border}`,
+        borderRadius: 4,
+        color: c.white,
+        fontSize: 16,
+        fontWeight: 700,
+        cursor: 'pointer',
+        position: 'relative',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        fontFamily: 'Georgia, serif',
+        transition: 'all 0.15s ease',
+      }}
+    >
+      {num}
+      {totalBet > 0 && (
+        <div style={{
+          position: 'absolute',
+          top: -6, right: -6,
+          width: 20, height: 20,
+          borderRadius: '50%',
+          background: c.primary,
+          color: c.surface,
+          fontSize: 10,
+          fontWeight: 700,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          boxShadow: '0 2px 4px rgba(0,0,0,0.3)',
+        }}>
+          {totalBet}
+        </div>
+      )}
+    </button>
+  );
+};
+
+// Outside Bet Button
+const OutsideBet = ({ label, onClick, bets, type, theme, showTooltip }) => {
+  const c = themes[theme];
+  const betOnThis = bets.filter(b => b.type === type);
+  const totalBet = betOnThis.reduce((sum, b) => sum + b.amount, 0);
+  
+  return (
+    <button
+      onClick={onClick}
+      onMouseEnter={() => showTooltip(type)}
+      onMouseLeave={() => showTooltip(null)}
+      style={{
+        flex: 1,
+        padding: '12px 8px',
+        background: c.surfaceLight,
+        border: `1px solid ${c.border}`,
+        borderRadius: 6,
+        color: c.white,
+        fontSize: 13,
+        fontWeight: 600,
+        cursor: 'pointer',
+        position: 'relative',
+        fontFamily: 'system-ui, sans-serif',
+        transition: 'all 0.15s ease',
+      }}
+    >
+      {label}
+      {totalBet > 0 && (
+        <div style={{
+          position: 'absolute',
+          top: -8, right: -8,
+          minWidth: 22, height: 22,
+          borderRadius: 11,
+          background: c.primary,
+          color: c.surface,
+          fontSize: 11,
+          fontWeight: 700,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '0 6px',
+          boxShadow: '0 2px 4px rgba(0,0,0,0.3)',
+        }}>
+          ${totalBet}
+        </div>
+      )}
+    </button>
+  );
+};
+
+// Tooltip Component
+const Tooltip = ({ type, position, theme }) => {
+  const c = themes[theme];
+  const bet = BET_TYPES[type];
+  if (!bet) return null;
+  
+  return (
+    <div style={{
+      position: 'fixed',
+      bottom: 140,
+      left: '50%',
+      transform: 'translateX(-50%)',
+      background: c.surfaceGlass,
+      backdropFilter: 'blur(10px)',
+      border: `1px solid ${c.primary}`,
+      borderRadius: 12,
+      padding: '12px 16px',
+      zIndex: 1000,
+      maxWidth: 280,
+      boxShadow: c.glow,
+    }}>
+      <div style={{ color: c.primary, fontWeight: 700, fontSize: 14, marginBottom: 4 }}>
+        {bet.name}
+      </div>
+      <div style={{ color: c.white, fontSize: 13, marginBottom: 6 }}>
+        {bet.desc}
+      </div>
+      <div style={{ display: 'flex', gap: 16 }}>
+        <div>
+          <span style={{ color: c.muted, fontSize: 11 }}>Payout</span>
+          <div style={{ color: c.primaryLight, fontWeight: 700 }}>{bet.payout}:1</div>
+        </div>
+        <div>
+          <span style={{ color: c.muted, fontSize: 11 }}>Win Chance</span>
+          <div style={{ color: c.primaryLight, fontWeight: 700 }}>{bet.odds}</div>
+        </div>
+        <div>
+          <span style={{ color: c.muted, fontSize: 11 }}>House Edge</span>
+          <div style={{ color: c.primaryLight, fontWeight: 700 }}>5.26%</div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Wheel Component
+const Wheel = ({ spinning, result, onComplete, theme }) => {
+  const c = themes[theme];
+  const [rotation, setRotation] = useState(0);
+  const [ballAngle, setBallAngle] = useState(0);
+  const [showResult, setShowResult] = useState(false);
+  
+  useEffect(() => {
+    if (spinning && result !== null) {
+      const resultIndex = WHEEL_NUMBERS.indexOf(result);
+      const segmentAngle = 360 / 38;
+      const targetAngle = 360 * 6 + (resultIndex * segmentAngle);
+      setRotation(targetAngle);
+      setBallAngle(360 * 8);
+      setShowResult(false);
+      
+      setTimeout(() => {
+        setShowResult(true);
+        onComplete();
+      }, 5000);
+    }
+  }, [spinning, result]);
+  
+  const reset = () => {
+    setRotation(0);
+    setBallAngle(0);
+    setShowResult(false);
+  };
+  
+  useEffect(() => {
+    if (!spinning && result === null) reset();
+  }, [spinning, result]);
+  
+  return (
+    <div style={{
+      display: 'flex',
+      flexDirection: 'column',
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: 20,
+    }}>
+      {/* Wheel Container */}
+      <div style={{
+        position: 'relative',
+        width: 280,
+        height: 280,
+      }}>
+        {/* Outer Ring */}
+        <div style={{
+          position: 'absolute',
+          inset: 0,
+          borderRadius: '50%',
+          background: `conic-gradient(from 0deg, ${c.primary} 0deg, ${c.primaryDark} 180deg, ${c.primary} 360deg)`,
+          padding: 8,
+        }}>
+          {/* Wheel */}
+          <div style={{
+            width: '100%',
+            height: '100%',
+            borderRadius: '50%',
+            background: c.surface,
+            position: 'relative',
+            overflow: 'hidden',
+            transform: `rotate(${rotation}deg)`,
+            transition: spinning ? 'transform 5s cubic-bezier(0.2, 0.8, 0.3, 1)' : 'none',
+          }}>
+            {WHEEL_NUMBERS.map((num, i) => {
+              const angle = (i * 360) / 38;
+              const color = getColor(num);
+              const bgCol = color === 'red' ? c.red : color === 'black' ? c.black : c.green;
+              return (
+                <div
+                  key={i}
+                  style={{
+                    position: 'absolute',
+                    width: '50%',
+                    height: 2,
+                    left: '50%',
+                    top: '50%',
+                    transformOrigin: '0 50%',
+                    transform: `rotate(${angle}deg)`,
+                  }}
+                >
+                  <div style={{
+                    position: 'absolute',
+                    right: 8,
+                    top: -12,
+                    width: 24,
+                    height: 24,
+                    background: bgCol,
+                    borderRadius: 4,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    color: c.white,
+                    fontSize: 10,
+                    fontWeight: 700,
+                    transform: `rotate(-${angle}deg)`,
+                  }}>
+                    {num}
+                  </div>
+                </div>
+              );
+            })}
+            {/* Center Hub */}
+            <div style={{
+              position: 'absolute',
+              top: '50%',
+              left: '50%',
+              transform: 'translate(-50%, -50%)',
+              width: 60,
+              height: 60,
+              borderRadius: '50%',
+              background: `radial-gradient(circle at 30% 30%, ${c.primary}, ${c.primaryDark})`,
+              boxShadow: 'inset 0 -4px 8px rgba(0,0,0,0.3)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}>
+              <span style={{ fontSize: 20 }}>🏔️</span>
+            </div>
+          </div>
+        </div>
+        
+        {/* Ball */}
+        <div style={{
+          position: 'absolute',
+          top: '50%',
+          left: '50%',
+          width: 180,
+          height: 180,
+          marginTop: -90,
+          marginLeft: -90,
+          transform: `rotate(${ballAngle}deg)`,
+          transition: spinning ? 'transform 4.5s cubic-bezier(0.1, 0.7, 0.3, 1)' : 'none',
+        }}>
+          <div style={{
+            position: 'absolute',
+            top: 4,
+            left: '50%',
+            marginLeft: -8,
+            width: 16,
+            height: 16,
+            borderRadius: '50%',
+            background: 'radial-gradient(circle at 30% 30%, #fff, #ccc)',
+            boxShadow: '0 2px 6px rgba(0,0,0,0.4)',
+          }} />
+        </div>
+        
+        {/* Pointer */}
+        <div style={{
+          position: 'absolute',
+          top: -10,
+          left: '50%',
+          marginLeft: -12,
+          width: 0,
+          height: 0,
+          borderLeft: '12px solid transparent',
+          borderRight: '12px solid transparent',
+          borderTop: `20px solid ${c.primary}`,
+          filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.3))',
+        }} />
+      </div>
+      
+      {/* Result Display */}
+      {showResult && result !== null && (
+        <div style={{
+          marginTop: 24,
+          textAlign: 'center',
+          animation: 'fadeIn 0.3s ease',
+        }}>
+          <div style={{ color: c.muted, fontSize: 14, marginBottom: 8 }}>Result</div>
+          <div style={{
+            width: 80,
+            height: 80,
+            borderRadius: 12,
+            background: getColor(result) === 'red' ? c.red : getColor(result) === 'black' ? c.black : c.green,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            margin: '0 auto',
+            boxShadow: c.glow,
+          }}>
+            <span style={{ color: c.white, fontSize: 36, fontWeight: 700, fontFamily: 'Georgia, serif' }}>
+              {result}
+            </span>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// Stats Panel
+const StatsPanel = ({ history, onClose, theme }) => {
+  const c = themes[theme];
+  
+  const stats = {
+    red: history.filter(n => RED_NUMBERS.includes(Number(n))).length,
+    black: history.filter(n => !RED_NUMBERS.includes(Number(n)) && n !== 0 && n !== '00').length,
+    green: history.filter(n => n === 0 || n === '00').length,
+    odd: history.filter(n => Number(n) % 2 === 1 && n !== 0 && n !== '00').length,
+    even: history.filter(n => Number(n) % 2 === 0 && n !== 0 && n !== '00').length,
+    low: history.filter(n => Number(n) >= 1 && Number(n) <= 18).length,
+    high: history.filter(n => Number(n) >= 19 && Number(n) <= 36).length,
+  };
+  
+  const frequency = {};
+  history.forEach(n => { frequency[n] = (frequency[n] || 0) + 1; });
+  const sorted = Object.entries(frequency).sort((a, b) => b[1] - a[1]);
+  const hot = sorted.slice(0, 5);
+  const cold = sorted.slice(-5).reverse();
+  
+  return (
+    <div style={{
+      position: 'fixed',
+      inset: 0,
+      background: 'rgba(0,0,0,0.85)',
+      zIndex: 100,
+      display: 'flex',
+      flexDirection: 'column',
+      overflow: 'auto',
+    }}>
+      <div style={{
+        padding: 16,
+        borderBottom: `1px solid ${c.border}`,
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        position: 'sticky',
+        top: 0,
+        background: c.surface,
+        zIndex: 10,
+      }}>
+        <h2 style={{ color: c.primary, margin: 0, fontSize: 20 }}>📊 Statistics</h2>
+        <button onClick={onClose} style={{
+          background: 'none', border: 'none', color: c.white, fontSize: 24, cursor: 'pointer'
+        }}>✕</button>
+      </div>
+      
+      <div style={{ padding: 16, flex: 1 }}>
+        {history.length === 0 ? (
+          <div style={{ color: c.muted, textAlign: 'center', padding: 40 }}>
+            No spins yet. Play some rounds to see statistics!
+          </div>
+        ) : (
+          <>
+            {/* Distribution */}
+            <div style={{ marginBottom: 24 }}>
+              <h3 style={{ color: c.white, fontSize: 16, marginBottom: 12 }}>Color Distribution</h3>
+              <div style={{ display: 'flex', gap: 8, height: 40, borderRadius: 8, overflow: 'hidden' }}>
+                <div style={{ flex: stats.red, background: c.red, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontWeight: 700 }}>
+                  {stats.red > 0 && `${Math.round(stats.red / history.length * 100)}%`}
+                </div>
+                <div style={{ flex: stats.black, background: c.black, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontWeight: 700 }}>
+                  {stats.black > 0 && `${Math.round(stats.black / history.length * 100)}%`}
+                </div>
+                <div style={{ flex: stats.green || 0.1, background: c.green, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontWeight: 700 }}>
+                  {stats.green > 0 && stats.green}
+                </div>
+              </div>
+            </div>
+            
+            {/* Hot Numbers */}
+            <div style={{ marginBottom: 24 }}>
+              <h3 style={{ color: c.white, fontSize: 16, marginBottom: 12 }}>🔥 Hot Numbers</h3>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                {hot.map(([num, count]) => (
+                  <div key={num} style={{
+                    width: 50, height: 50, borderRadius: 8,
+                    background: getColor(num) === 'red' ? c.red : getColor(num) === 'black' ? c.black : c.green,
+                    display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+                  }}>
+                    <span style={{ color: '#fff', fontWeight: 700, fontSize: 16 }}>{num}</span>
+                    <span style={{ color: 'rgba(255,255,255,0.7)', fontSize: 10 }}>×{count}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+            
+            {/* Cold Numbers */}
+            <div style={{ marginBottom: 24 }}>
+              <h3 style={{ color: c.white, fontSize: 16, marginBottom: 12 }}>❄️ Cold Numbers</h3>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                {cold.map(([num, count]) => (
+                  <div key={num} style={{
+                    width: 50, height: 50, borderRadius: 8,
+                    background: c.surfaceLight, border: `1px solid ${c.border}`,
+                    display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+                  }}>
+                    <span style={{ color: c.white, fontWeight: 700, fontSize: 16 }}>{num}</span>
+                    <span style={{ color: c.muted, fontSize: 10 }}>×{count}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+            
+            {/* Other Stats */}
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+              <div style={{ background: c.surfaceLight, borderRadius: 8, padding: 12 }}>
+                <div style={{ color: c.muted, fontSize: 12, marginBottom: 4 }}>Odd / Even</div>
+                <div style={{ color: c.white, fontWeight: 700 }}>{stats.odd} / {stats.even}</div>
+              </div>
+              <div style={{ background: c.surfaceLight, borderRadius: 8, padding: 12 }}>
+                <div style={{ color: c.muted, fontSize: 12, marginBottom: 4 }}>Low / High</div>
+                <div style={{ color: c.white, fontWeight: 700 }}>{stats.low} / {stats.high}</div>
+              </div>
+            </div>
+            
+            {/* Gambler's Fallacy Warning */}
+            <div style={{
+              marginTop: 24, padding: 16, background: 'rgba(255,193,7,0.1)',
+              borderRadius: 8, border: '1px solid rgba(255,193,7,0.3)',
+            }}>
+              <div style={{ color: '#ffc107', fontWeight: 700, fontSize: 14, marginBottom: 8 }}>
+                ⚠️ Remember
+              </div>
+              <div style={{ color: c.muted, fontSize: 13, lineHeight: 1.5 }}>
+                Each spin is independent. Past results don't affect future outcomes. 
+                "Hot" and "cold" numbers are just statistical noise—the wheel has no memory!
+              </div>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+};
+
+// Strategies Panel
+const StrategiesPanel = ({ onApply, balance, onClose, theme }) => {
+  const c = themes[theme];
+  
+  return (
+    <div style={{
+      position: 'fixed',
+      inset: 0,
+      background: 'rgba(0,0,0,0.85)',
+      zIndex: 100,
+      display: 'flex',
+      flexDirection: 'column',
+      overflow: 'auto',
+    }}>
+      <div style={{
+        padding: 16,
+        borderBottom: `1px solid ${c.border}`,
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        position: 'sticky',
+        top: 0,
+        background: c.surface,
+        zIndex: 10,
+      }}>
+        <h2 style={{ color: c.primary, margin: 0, fontSize: 20 }}>🎯 Strategies</h2>
+        <button onClick={onClose} style={{
+          background: 'none', border: 'none', color: c.white, fontSize: 24, cursor: 'pointer'
+        }}>✕</button>
+      </div>
+      
+      <div style={{ padding: 16, flex: 1 }}>
+        {STRATEGIES.map((strat, i) => (
+          <div key={i} style={{
+            background: c.surfaceLight,
+            borderRadius: 12,
+            padding: 16,
+            marginBottom: 12,
+            border: `1px solid ${c.border}`,
+          }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', marginBottom: 8 }}>
+              <div>
+                <div style={{ color: c.white, fontWeight: 700, fontSize: 16 }}>{strat.name}</div>
+                <div style={{ color: c.muted, fontSize: 13, marginTop: 4 }}>{strat.desc}</div>
+              </div>
+              <div style={{
+                padding: '4px 10px',
+                borderRadius: 12,
+                fontSize: 11,
+                fontWeight: 600,
+                background: strat.risk === 'Low' ? 'rgba(40,167,69,0.2)' : strat.risk === 'High' ? 'rgba(220,53,69,0.2)' : 'rgba(255,193,7,0.2)',
+                color: strat.risk === 'Low' ? '#28a745' : strat.risk === 'High' ? '#dc3545' : '#ffc107',
+              }}>
+                {strat.risk} Risk
+              </div>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 12 }}>
+              <div style={{ color: c.primary, fontWeight: 700 }}>${strat.cost}</div>
+              <button
+                onClick={() => balance >= strat.cost && onApply(strat)}
+                disabled={balance < strat.cost}
+                style={{
+                  padding: '10px 20px',
+                  borderRadius: 8,
+                  border: 'none',
+                  background: balance >= strat.cost ? c.primary : c.surfaceLight,
+                  color: balance >= strat.cost ? c.surface : c.muted,
+                  fontWeight: 700,
+                  cursor: balance >= strat.cost ? 'pointer' : 'not-allowed',
+                  fontSize: 14,
+                }}
+              >
+                {balance >= strat.cost ? 'Apply' : 'Not enough'}
+              </button>
+            </div>
+          </div>
+        ))}
+        
+        <div style={{
+          marginTop: 16, padding: 16, background: c.surfaceLight,
+          borderRadius: 8, border: `1px solid ${c.border}`,
+        }}>
+          <div style={{ color: c.muted, fontSize: 13, lineHeight: 1.5 }}>
+            💡 <strong style={{ color: c.white }}>Tip:</strong> No strategy can overcome the house edge (5.26%). 
+            These are for entertainment—play responsibly!
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Main App
+export default function SleepingGiantSpin() {
+  const [theme, setTheme] = useState('burgundy');
+  const [balance, setBalance] = useState(1000);
+  const [bets, setBets] = useState([]);
+  const [chip, setChip] = useState(25);
+  const [history, setHistory] = useState([]);
+  const [spinning, setSpinning] = useState(false);
+  const [result, setResult] = useState(null);
+  const [winAmount, setWinAmount] = useState(null);
+  const [showWheel, setShowWheel] = useState(false);
+  const [showStats, setShowStats] = useState(false);
+  const [showStrategies, setShowStrategies] = useState(false);
+  const [tooltip, setTooltip] = useState(null);
+  
+  const sound = useSound();
+  const c = themes[theme];
+  const totalBet = bets.reduce((sum, b) => sum + b.amount, 0);
+  
+  const placeBet = (bet) => {
+    if (balance >= chip && !spinning) {
+      sound.chip();
+      setBets([...bets, { ...bet, amount: chip }]);
+      setBalance(balance - chip);
+    }
+  };
+  
+  const clearBets = () => {
+    setBalance(balance + totalBet);
+    setBets([]);
+    sound.click();
+  };
+  
+  const spin = () => {
+    if (bets.length === 0 || spinning) return;
+    sound.spin();
+    const resultNum = WHEEL_NUMBERS[Math.floor(Math.random() * 38)];
+    setResult(resultNum);
+    setSpinning(true);
+    setShowWheel(true);
+  };
+  
+  const calculateWinnings = (resultNum) => {
+    let total = 0;
+    bets.forEach(bet => {
+      const nums = bet.numbers.map(String);
+      if (nums.includes(String(resultNum))) {
+        const payout = BET_TYPES[bet.type].payout;
+        total += bet.amount * (payout + 1);
+      }
+    });
+    return total;
+  };
+  
+  const handleSpinComplete = () => {
+    sound.ball();
+    setSpinning(false);
+    const winnings = calculateWinnings(result);
+    setWinAmount(winnings);
+    setBalance(balance + winnings);
+    setHistory([result, ...history.slice(0, 49)]);
+    
+    setTimeout(() => {
+      if (winnings > 0) sound.win();
+      else sound.lose();
+    }, 300);
+  };
+  
+  const newRound = () => {
+    setBets([]);
+    setResult(null);
+    setWinAmount(null);
+    setShowWheel(false);
+    sound.click();
+  };
+  
+  const applyStrategy = (strat) => {
+    sound.chip();
+    const cost = strat.bets.reduce((sum, b) => sum + b.amount, 0);
+    if (balance >= cost) {
+      setBets(strat.bets);
+      setBalance(balance - cost);
+    }
+    setShowStrategies(false);
+  };
+  
+  return (
+    <div style={{
+      minHeight: '100vh',
+      background: c.bg,
+      fontFamily: 'system-ui, -apple-system, sans-serif',
+      color: c.white,
+      paddingBottom: 160,
+    }}>
+      {/* Header */}
+      <header style={{
+        padding: '16px 16px 12px',
+        background: c.surface,
+        borderBottom: `1px solid ${c.border}`,
+        position: 'sticky',
+        top: 0,
+        zIndex: 50,
+      }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <span style={{ fontSize: 28 }}>🏔️</span>
+            <div>
+              <div style={{ color: c.primary, fontWeight: 700, fontSize: 18, fontFamily: 'Georgia, serif' }}>
+                SLEEPING GIANT
+              </div>
+              <div style={{ color: c.muted, fontSize: 11, letterSpacing: 2 }}>SPIN</div>
+            </div>
+          </div>
+          <div style={{ textAlign: 'right' }}>
+            <div style={{ color: c.muted, fontSize: 11 }}>BALANCE</div>
+            <div style={{ color: c.primary, fontWeight: 700, fontSize: 22, fontFamily: 'Georgia, serif' }}>
+              ${balance.toLocaleString()}
+            </div>
+          </div>
+        </div>
+        
+        {/* History Strip */}
+        {history.length > 0 && (
+          <div style={{ display: 'flex', gap: 6, marginTop: 12, overflowX: 'auto', paddingBottom: 4 }}>
+            {history.slice(0, 10).map((num, i) => (
+              <div
+                key={i}
+                style={{
+                  minWidth: 28,
+                  height: 28,
+                  borderRadius: 6,
+                  background: getColor(num) === 'red' ? c.red : getColor(num) === 'black' ? c.black : c.green,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: 12,
+                  fontWeight: 700,
+                  opacity: 1 - (i * 0.08),
+                }}
+              >
+                {num}
+              </div>
+            ))}
+          </div>
+        )}
+      </header>
+      
+      {/* Main Content */}
+      {!showWheel ? (
+        <main style={{ padding: 16 }}>
+          {/* Zero Row */}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 8 }}>
+            <NumberCell num={0} onClick={placeBet} bets={bets} theme={theme} showTooltip={setTooltip} />
+            <NumberCell num={'00'} onClick={placeBet} bets={bets} theme={theme} showTooltip={setTooltip} />
+          </div>
+          
+          {/* Number Grid */}
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(12, 1fr)',
+            gap: 4,
+            marginBottom: 12,
+          }}>
+            {NUMBERS_GRID.map((row, rowIdx) =>
+              row.map((num) => (
+                <NumberCell
+                  key={num}
+                  num={num}
+                  onClick={placeBet}
+                  bets={bets}
+                  theme={theme}
+                  showTooltip={setTooltip}
+                />
+              ))
+            )}
+          </div>
+          
+          {/* Dozens */}
+          <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
+            <OutsideBet
+              label="1-12"
+              type="dozen"
+              onClick={() => placeBet({ type: 'dozen', numbers: Array.from({length: 12}, (_, i) => i + 1) })}
+              bets={bets}
+              theme={theme}
+              showTooltip={setTooltip}
+            />
+            <OutsideBet
+              label="13-24"
+              type="dozen"
+              onClick={() => placeBet({ type: 'dozen', numbers: Array.from({length: 12}, (_, i) => i + 13) })}
+              bets={bets}
+              theme={theme}
+              showTooltip={setTooltip}
+            />
+            <OutsideBet
+              label="25-36"
+              type="dozen"
+              onClick={() => placeBet({ type: 'dozen', numbers: Array.from({length: 12}, (_, i) => i + 25) })}
+              bets={bets}
+              theme={theme}
+              showTooltip={setTooltip}
+            />
+          </div>
+          
+          {/* Outside Bets Row 1 */}
+          <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
+            <OutsideBet
+              label="1-18"
+              type="low"
+              onClick={() => placeBet({ type: 'low', numbers: Array.from({length: 18}, (_, i) => i + 1) })}
+              bets={bets}
+              theme={theme}
+              showTooltip={setTooltip}
+            />
+            <OutsideBet
+              label="EVEN"
+              type="even"
+              onClick={() => placeBet({ type: 'even', numbers: Array.from({length: 18}, (_, i) => (i + 1) * 2) })}
+              bets={bets}
+              theme={theme}
+              showTooltip={setTooltip}
+            />
+            <button
+              onClick={() => placeBet({ type: 'red', numbers: RED_NUMBERS })}
+              onMouseEnter={() => setTooltip('red')}
+              onMouseLeave={() => setTooltip(null)}
+              style={{
+                flex: 1, padding: '12px 8px', background: c.red, border: 'none',
+                borderRadius: 6, color: '#fff', fontWeight: 600, cursor: 'pointer', fontSize: 13,
+              }}
+            >
+              RED
+            </button>
+          </div>
+          
+          {/* Outside Bets Row 2 */}
+          <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
+            <button
+              onClick={() => placeBet({ type: 'black', numbers: Array.from({length: 36}, (_, i) => i + 1).filter(n => !RED_NUMBERS.includes(n)) })}
+              onMouseEnter={() => setTooltip('black')}
+              onMouseLeave={() => setTooltip(null)}
+              style={{
+                flex: 1, padding: '12px 8px', background: c.black, border: `1px solid ${c.border}`,
+                borderRadius: 6, color: '#fff', fontWeight: 600, cursor: 'pointer', fontSize: 13,
+              }}
+            >
+              BLACK
+            </button>
+            <OutsideBet
+              label="ODD"
+              type="odd"
+              onClick={() => placeBet({ type: 'odd', numbers: Array.from({length: 18}, (_, i) => i * 2 + 1) })}
+              bets={bets}
+              theme={theme}
+              showTooltip={setTooltip}
+            />
+            <OutsideBet
+              label="19-36"
+              type="high"
+              onClick={() => placeBet({ type: 'high', numbers: Array.from({length: 18}, (_, i) => i + 19) })}
+              bets={bets}
+              theme={theme}
+              showTooltip={setTooltip}
+            />
+          </div>
+          
+          {/* Column Bets */}
+          <div style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
+            {[0, 1, 2].map(col => (
+              <OutsideBet
+                key={col}
+                label={`Col ${col + 1}`}
+                type="column"
+                onClick={() => placeBet({ type: 'column', numbers: NUMBERS_GRID[col] })}
+                bets={bets}
+                theme={theme}
+                showTooltip={setTooltip}
+              />
+            ))}
+          </div>
+          
+          {/* Quick Actions */}
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button
+              onClick={() => setShowStats(true)}
+              style={{
+                flex: 1, padding: 12, background: c.surfaceLight, border: `1px solid ${c.border}`,
+                borderRadius: 8, color: c.white, fontWeight: 600, cursor: 'pointer', fontSize: 14,
+              }}
+            >
+              📊 Stats
+            </button>
+            <button
+              onClick={() => setShowStrategies(true)}
+              style={{
+                flex: 1, padding: 12, background: c.surfaceLight, border: `1px solid ${c.border}`,
+                borderRadius: 8, color: c.white, fontWeight: 600, cursor: 'pointer', fontSize: 14,
+              }}
+            >
+              🎯 Strategies
+            </button>
+            <button
+              onClick={() => setTheme(theme === 'burgundy' ? 'emerald' : 'burgundy')}
+              style={{
+                padding: '12px 16px', background: c.surfaceLight, border: `1px solid ${c.border}`,
+                borderRadius: 8, color: c.white, cursor: 'pointer', fontSize: 14,
+              }}
+            >
+              🎨
+            </button>
+          </div>
+        </main>
+      ) : (
+        /* Wheel View */
+        <main style={{ padding: 16 }}>
+          <Wheel
+            spinning={spinning}
+            result={result}
+            onComplete={handleSpinComplete}
+            theme={theme}
+          />
+          
+          {/* Win/Loss Display */}
+          {winAmount !== null && !spinning && (
+            <div style={{
+              textAlign: 'center',
+              marginTop: 20,
+              padding: 20,
+              background: c.surfaceGlass,
+              borderRadius: 16,
+              border: `1px solid ${winAmount > 0 ? c.primary : c.border}`,
+              boxShadow: winAmount > 0 ? c.glow : 'none',
+            }}>
+              {winAmount > 0 ? (
+                <>
+                  <div style={{ fontSize: 32, marginBottom: 8 }}>🎉</div>
+                  <div style={{ color: c.primary, fontSize: 14, marginBottom: 4 }}>YOU WIN!</div>
+                  <div style={{ color: c.primaryLight, fontSize: 36, fontWeight: 700, fontFamily: 'Georgia, serif' }}>
+                    ${winAmount.toLocaleString()}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div style={{ fontSize: 32, marginBottom: 8 }}>😔</div>
+                  <div style={{ color: c.muted, fontSize: 16 }}>Better luck next spin!</div>
+                </>
+              )}
+              <button
+                onClick={newRound}
+                style={{
+                  marginTop: 20,
+                  padding: '14px 32px',
+                  background: c.primary,
+                  border: 'none',
+                  borderRadius: 10,
+                  color: c.surface,
+                  fontWeight: 700,
+                  fontSize: 16,
+                  cursor: 'pointer',
+                }}
+              >
+                New Round
+              </button>
+            </div>
+          )}
+        </main>
+      )}
+      
+      {/* Bottom Bar */}
+      {!showWheel && (
+        <div style={{
+          position: 'fixed',
+          bottom: 0,
+          left: 0,
+          right: 0,
+          background: c.surface,
+          borderTop: `1px solid ${c.border}`,
+          padding: '12px 16px',
+          paddingBottom: 'max(12px, env(safe-area-inset-bottom))',
+        }}>
+          {/* Chip Selector */}
+          <div style={{ display: 'flex', justifyContent: 'center', gap: 8, marginBottom: 12 }}>
+            {CHIPS.map(val => (
+              <Chip
+                key={val}
+                value={val}
+                selected={chip === val}
+                onClick={() => { setChip(val); sound.click(); }}
+                size="md"
+                theme={theme}
+              />
+            ))}
+          </div>
+          
+          {/* Action Buttons */}
+          <div style={{ display: 'flex', gap: 10 }}>
+            <button
+              onClick={clearBets}
+              disabled={bets.length === 0}
+              style={{
+                flex: 1,
+                padding: 14,
+                background: 'transparent',
+                border: `2px solid ${c.border}`,
+                borderRadius: 10,
+                color: bets.length === 0 ? c.muted : c.white,
+                fontWeight: 600,
+                cursor: bets.length === 0 ? 'not-allowed' : 'pointer',
+                fontSize: 15,
+              }}
+            >
+              Clear (${totalBet})
+            </button>
+            <button
+              onClick={spin}
+              disabled={bets.length === 0 || spinning}
+              style={{
+                flex: 2,
+                padding: 14,
+                background: bets.length === 0 ? c.surfaceLight : `linear-gradient(135deg, ${c.primary} 0%, ${c.primaryDark} 100%)`,
+                border: 'none',
+                borderRadius: 10,
+                color: bets.length === 0 ? c.muted : c.surface,
+                fontWeight: 700,
+                cursor: bets.length === 0 ? 'not-allowed' : 'pointer',
+                fontSize: 16,
+                boxShadow: bets.length > 0 ? c.glow : 'none',
+              }}
+            >
+              🎰 SPIN
+            </button>
+          </div>
+        </div>
+      )}
+      
+      {/* Tooltip */}
+      {tooltip && <Tooltip type={tooltip} theme={theme} />}
+      
+      {/* Panels */}
+      {showStats && <StatsPanel history={history} onClose={() => setShowStats(false)} theme={theme} />}
+      {showStrategies && <StrategiesPanel balance={balance} onApply={applyStrategy} onClose={() => setShowStrategies(false)} theme={theme} />}
+      
+      {/* Global Styles */}
+      <style>{`
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+        body { margin: 0; overscroll-behavior: none; }
+        button:active { transform: scale(0.97); }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+      `}</style>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<SleepingGiantSpin />);
+  </script>
+</body>
+</html>
